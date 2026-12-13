@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Little Pianist</title>
+<meta name="claude:search" content="A colorful toy keyboard for kids. Three rows of the computer keyboard (Q, A and Z rows) play high, middle and low do re mi fa sol la si, with floating music notes and key hints for songs like Twinkle Twinkle, Happy Birthday and Jingle Bells. Bright cartoon organ look.">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --sky1:#bfe9ff; --sky2:#ffe3f1; --frame1:#ff8fb8; --frame2:#ff5f98;
+  --panel:#fff6fb; --ink:#4a2b6b; --chip:#ffffff; --shadow:#c93d7c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --sky1:#2a2a5e; --sky2:#4a2b5e; --panel:#3a2450; --ink:#fff1fa; --chip:#5a3a78;
+  }
+}
+:root[data-theme="dark"]{--sky1:#2a2a5e;--sky2:#4a2b5e;--panel:#3a2450;--ink:#fff1fa;--chip:#5a3a78}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  background:linear-gradient(180deg,var(--sky1),var(--sky2));overflow-x:hidden;user-select:none;-webkit-user-select:none}
+.deco{position:fixed;font-size:42px;opacity:.9;pointer-events:none;animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+main{max-width:980px;margin:0 auto;padding:14px 12px 28px;position:relative}
+h1{margin:6px 0 10px;text-align:center;font-size:clamp(26px,6vw,40px);letter-spacing:2px}
+.organ{background:linear-gradient(180deg,var(--frame1),var(--frame2));border-radius:28px;padding:14px;
+  box-shadow:0 10px 0 var(--shadow),0 18px 30px rgba(120,30,80,.3)}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px;color:#fff;font-weight:700}
+.speaker{display:grid;grid-template-columns:repeat(6,8px);gap:4px}
+.speaker i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.65)}
+.knobs{display:flex;gap:8px;font-size:22px}
+.hint{background:var(--panel);border-radius:18px;padding:10px 12px;margin-bottom:12px}
+.songs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.songs button{font:inherit;font-weight:700;border:3px solid #ffc94d;background:var(--chip);color:var(--ink);
+  border-radius:999px;padding:6px 14px;cursor:pointer}
+.songs button[aria-pressed="true"]{background:#ffc94d;color:#5a3a00}
+.notes{display:flex;flex-wrap:wrap;gap:6px;min-height:46px;align-items:center}
+.chip{min-width:38px;padding:4px 6px;border-radius:12px;text-align:center;font-weight:800;color:#fff;line-height:1.1;opacity:.95}
+.chip small{display:block;font-size:11px;font-weight:700;opacity:.9}
+.chip.done{opacity:.3}
+.chip.now{outline:4px solid #fff;box-shadow:0 0 0 7px rgba(255,201,77,.9);animation:pulse .8s infinite alternate}
+@keyframes pulse{to{transform:scale(1.15)}}
+.msg{margin-top:6px;font-weight:700;min-height:24px}
+.row{display:grid;grid-template-columns:40px repeat(10,1fr);gap:5px;align-items:stretch;margin-bottom:8px}
+.label{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;writing-mode:vertical-rl;letter-spacing:4px}
+.key{position:relative;border:0;border-radius:12px 12px 22px 22px;min-height:clamp(74px,16vw,110px);
+  color:#fff;font:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  padding-bottom:8px;box-shadow:0 7px 0 rgba(0,0,0,.22);transition:transform .06s,box-shadow .06s;touch-action:manipulation}
+.key .L{font-size:clamp(15px,3.4vw,28px);text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.key .S{font-size:clamp(8px,1.8vw,14px);opacity:.95}
+.key .E{position:absolute;top:6px;font-size:clamp(10px,2.4vw,18px)}
+.key.up::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.22);pointer-events:none}
+.key.down{transform:translateY(6px);box-shadow:0 1px 0 rgba(0,0,0,.22);filter:brightness(1.15)}
+.key.target{outline:5px solid #fff;animation:pulse .7s infinite alternate;z-index:1}
+.fly{position:fixed;pointer-events:none;z-index:50;font-size:30px;animation:fly 1.3s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),-260px) rotate(var(--rot)) scale(1.5);opacity:0}}
+.foot{text-align:center;margin-top:12px;font-weight:600;opacity:.85}
+@media (prefers-reduced-motion:reduce){.deco,.chip.now,.key.target{animation:none}}
+@media (max-width:520px){.row{grid-template-columns:20px repeat(10,1fr);gap:3px}.label{font-size:10px;letter-spacing:1px}.key{border-radius:8px 8px 14px 14px}.organ{padding:10px}}
+</style>
+</head>
+<body>
+<div class="deco" style="left:2%;top:10%">☁️</div>
+<div class="deco" style="right:3%;top:6%;animation-delay:-1s">🌈</div>
+<div class="deco" style="left:4%;bottom:6%;animation-delay:-2s">🐰</div>
+<div class="deco" style="right:4%;bottom:5%;animation-delay:-3s">🐱</div>
+<main>
+  <h1>🎹 Little Pianist 🎶</h1>
+  <div class="organ">
+    <div class="top">
+      <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div>🦄 Rainbow Keyboard</div>
+      <div class="knobs" aria-hidden="true">⭐🎀🍭</div>
+    </div>
+    <div class="hint">
+      <div class="songs" id="songs"></div>
+      <div class="notes" id="notes"></div>
+      <div class="msg" id="msg">Pick a song and follow the glowing keys. Or just play anything you like!</div>
+    </div>
+    <div id="rows"></div>
+  </div>
+  <div class="foot">On a computer: Q–P (high), A–; (middle), Z–/ (low). On a phone or tablet: just tap the keys.</div>
+</main>
+<script>
+(function(){
+  var NAMES=['do','re','mi','fa','sol','la','si'];
+  var COLORS=['#ff5d5d','#ff9a3c','#f2b705','#2fc58a','#2aa9e0','#5d6bff','#b45cf0'];
+  var EMOJI=['🍎','🥕','🐥','🐸','🐳','🦋','🍇'];
+  var ROWS=[
+    {id:'H',name:'High',keys:'qwertyuiop',freq:523.25},
+    {id:'M',name:'Middle',keys:'asdfghjkl;',freq:261.63},
+    {id:'L',name:'Low',keys:'zxcvbnm,./',freq:130.81}
+  ];
+  var SEMI=[0,2,4,5,7,9,11,12,14,16];
+  var SONGS={
+    'Twinkle Twinkle':'M1 M1 M5 M5 M6 M6 M5 M4 M4 M3 M3 M2 M2 M1 M5 M5 M4 M4 M3 M3 M2 M5 M5 M4 M4 M3 M3 M2 M1 M1 M5 M5 M6 M6 M5 M4 M4 M3 M3 M2 M2 M1',
+    'Two Tigers':'M1 M2 M3 M1 M1 M2 M3 M1 M3 M4 M5 M3 M4 M5 M5 M6 M5 M4 M3 M1 M5 M6 M5 M4 M3 M1 M1 L5 M1 M1 L5 M1',
+    'Ode to Joy':'M3 M3 M4 M5 M5 M4 M3 M2 M1 M1 M2 M3 M3 M2 M2 M3 M3 M4 M5 M5 M4 M3 M2 M1 M1 M2 M3 M2 M1 M1',
+    'Mary Had a Little Lamb':'M3 M2 M1 M2 M3 M3 M3 M2 M2 M2 M3 M5 M5 M3 M2 M1 M2 M3 M3 M3 M3 M2 M2 M3 M2 M1',
+    'Happy Birthday':'L5 L5 L6 L5 M1 L7 L5 L5 L6 L5 M2 M1 L5 L5 M5 M3 M1 L7 L6 M4 M4 M3 M1 M2 M1',
+    'Jingle Bells':'M3 M3 M3 M3 M3 M3 M3 M5 M1 M2 M3 M4 M4 M4 M4 M4 M3 M3 M3 M3 M5 M5 M4 M2 M1',
+    'It\'s a Small World':'M1 M1 M3 M1 M2 M2 M2 M2 M2 M4 M2 M3 M3 M3 M3 M3 M5 M3 M4 M4 M4 M3 M2 M5 M4 M3 M2 M1'
+  };
+  var FLY=['🎵','🎶','♪','♫','⭐','💖'];
+  var ctx=null, keyEls={}, map={}, song=null, seq=[], idx=0;
+
+  function audio(){
+    if(!ctx){var C=window.AudioContext||window.webkitAudioContext; if(C) ctx=new C();}
+    if(ctx && ctx.state==='suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq){
+    var a=audio(); if(!a) return;
+    var t=a.currentTime, g=a.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.5,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.2);
+    g.connect(a.destination);
+    [[1,'triangle',1],[2,'sine',0.25]].forEach(function(p){
+      var o=a.createOscillator(), h=a.createGain();
+      o.type=p[1]; o.frequency.value=freq*p[0]; h.gain.value=p[2];
+      o.connect(h); h.connect(g); o.start(t); o.stop(t+1.3);
+    });
+  }
+  function fly(el,n){
+    var r=el.getBoundingClientRect();
+    for(var i=0;i<n;i++){
+      var s=document.createElement('span'); s.className='fly';
+      s.textContent=FLY[Math.floor(Math.random()*FLY.length)];
+      s.style.left=(r.left+r.width/2-14+(Math.random()*30-15))+'px';
+      s.style.top=(r.top+r.height/2-14)+'px';
+      s.style.setProperty('--dx',(Math.random()*200-100)+'px');
+      s.style.setProperty('--rot',(Math.random()*80-40)+'deg');
+      s.style.color=el.dataset.c;
+      document.body.appendChild(s);
+      setTimeout(function(x){x.remove()},1400,s);
+    }
+  }
+
+  function build(){
+    var host=document.getElementById('rows');
+    ROWS.forEach(function(r){
+      var row=document.createElement('div'); row.className='row';
+      var lb=document.createElement('div'); lb.className='label'; lb.textContent=r.name; row.appendChild(lb);
+      for(var i=0;i<10;i++){
+        var n=i%7;
+        var b=document.createElement('button'); b.className='key'+(i>=7?' up':''); b.type='button';
+        b.style.background=COLORS[n]; b.dataset.c=COLORS[n];
+        b.innerHTML='<span class="E">'+EMOJI[n]+'</span><span class="L">'+r.keys[i]+'</span><span class="S">'+NAMES[n]+' '+(n+1)+(i>=7?'\'':'')+'</span>';
+        b.setAttribute('aria-label',r.name+' '+NAMES[n]);
+        var code=r.id+(i+1);
+        keyEls[code]=b;
+        map[r.keys[i]]={code:code,freq:r.freq*Math.pow(2,SEMI[i]/12)};
+        (function(c,f){
+          b.addEventListener('pointerdown',function(e){e.preventDefault();press(c,f)});
+        })(code,map[r.keys[i]].freq);
+        row.appendChild(b);
+      }
+      host.appendChild(row);
+    });
+  }
+
+  function press(code,freq){
+    tone(freq);
+    var el=keyEls[code];
+    el.classList.add('down'); setTimeout(function(){el.classList.remove('down')},140);
+    fly(el,3);
+    if(song){
+      if(seq[idx]===code){
+        idx++;
+        if(idx>=seq.length){
+          document.getElementById('msg').textContent='🎉 Hooray! You played “'+song+'”!';
+          for(var k=0;k<6;k++) setTimeout(function(){fly(keyEls[code],4)},k*120);
+          idx=0;
+        } else {
+          document.getElementById('msg').textContent='Great! Keep going!';
+        }
+        renderNotes();
+      } else {
+        document.getElementById('msg').textContent='Look for the glowing key!';
+      }
+    }
+  }
+
+  function renderNotes(){
+    var box=document.getElementById('notes'); box.innerHTML='';
+    document.querySelectorAll('.key.target').forEach(function(k){k.classList.remove('target')});
+    if(!song) return;
+    seq.forEach(function(c,i){
+      var d=+c.slice(1)-1, r=ROWS.filter(function(x){return x.id===c[0]})[0];
+      var ch=document.createElement('div'); ch.className='chip'+(i<idx?' done':'')+(i===idx?' now':'');
+      ch.style.background=COLORS[d%7];
+      ch.innerHTML=r.keys[d].toUpperCase()+'<small>'+NAMES[d%7]+'</small>';
+      box.appendChild(ch);
+    });
+    keyEls[seq[idx]].classList.add('target');
+  }
+
+  function pick(name){
+    var btns=document.querySelectorAll('#songs button');
+    if(song===name){song=null;seq=[];}
+    else{song=name;seq=SONGS[name].split(' ');}
+    idx=0;
+    btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.textContent===('🎵 '+song)))});
+    document.getElementById('msg').textContent=song?('Follow the glowing keys to play “'+song+'”!'):'Free play: press any key you like!';
+    renderNotes();
+  }
+
+  function songs(){
+    var box=document.getElementById('songs');
+    Object.keys(SONGS).forEach(function(n){
+      var b=document.createElement('button'); b.type='button'; b.textContent='🎵 '+n; b.setAttribute('aria-pressed','false');
+      b.addEventListener('click',function(){pick(n)});
+      box.appendChild(b);
+    });
+  }
+
+  document.addEventListener('keydown',function(e){
+    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+    var m=map[e.key.toLowerCase()];
+    if(m){e.preventDefault();press(m.code,m.freq);}
+  });
+
+  build(); songs();
+})();
+</script>
+</body>
+</html>
