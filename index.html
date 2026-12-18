@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasumi Type Garden</title>
+<meta name="claude:search" content="A typing practice game for kids learning English keyboard typing. Eight levels from home row letters to short sentences, with on-screen keyboard and hand finger guides, a coin piggy bank, and bonus animals that run across the screen. Similar to a typing tutor or typing game.">
 <style>
 :root{--sky:#d9f1ff;--ink:#23395d;--sun:#ffd23f;--mint:#3bc99a;--coral:#ff6b6b;--left:#7cc4ff;--right:#ffb36b;--card:#fff}
 *{box-sizing:border-box}
@@ -101,6 +102,9 @@ footer a{color:inherit;font-weight:700}
 .rule .e{font-size:34px;line-height:1}
 .rule small{display:block;color:#4c6285;font-size:14px;margin-top:2px}
 .rule .n{margin-left:auto;font-weight:800;white-space:nowrap;color:#d98200}
+.seq{text-align:center;font-size:15px;font-weight:700;margin:-4px 0 10px;color:#4c6285}
+.seq.on{color:#d98200;font-size:17px}
+.bonusTxt.mini{font-size:clamp(30px,5.5vw,64px)}
 .piggy{position:sticky;top:calc(50vh - var(--pw)*.5);flex:0 0 var(--pw);width:var(--pw);z-index:15;text-align:center;font-weight:800;user-select:none;cursor:pointer}
 .piggy svg{width:100%;display:block;overflow:visible}
 .piggy .cnt{font-size:calc(var(--pw)*.1)}
@@ -128,7 +132,7 @@ footer a{color:inherit;font-weight:700}
       <button class="alt" id="soundBtn">🔊 Sound on</button>
       <button class="alt" id="handBtn">🖐 Finger hints: on</button>
       <button class="alt" id="kbBtn">⌨️ Keyboard: shown</button>
-      <button class="alt" id="recBtn">🏆 Records</button>
+      <button class="alt" id="histBtn">📊 History</button>
     </div>
   </div>
 </header>
@@ -140,6 +144,7 @@ footer a{color:inherit;font-weight:700}
     <div class="stat">Fastest<b id="best">–</b></div>
   </div>
   <div class="prog"><i id="pbar"></i></div>
+  <div class="seq" id="seqInfo"></div>
   <div class="stage">
     <div class="side" id="handL"></div>
     <div class="mid">
@@ -387,14 +392,18 @@ const ANI=[
 {n:"giraffe",snd:()=>voice(330,300,.5,.3,.2,1.01,700,3),svg:T({c:"#f6c84d",d:"#e2a82e",h:50,vb:"0 -42 220 206",tail:TAIL("#e2a82e"),deco:'<g fill="#b5651d"><ellipse cx="80" cy="70" rx="9" ry="8"/><ellipse cx="104" cy="88" rx="10" ry="9"/><ellipse cx="128" cy="68" rx="9" ry="8"/><ellipse cx="88" cy="100" rx="7" ry="6"/></g>',head:'<path d="M126 62 L150 60 L182 -4 L158 -10Z" fill="#f6c84d"/><ellipse cx="172" cy="-8" rx="22" ry="14" fill="#f6c84d"/><path d="M162 -20 l-3 -14 M174 -20 l3 -14" stroke="#b5651d" stroke-width="4" stroke-linecap="round"/><circle cx="159" cy="-35" r="4" fill="#b5651d"/><circle cx="177" cy="-35" r="4" fill="#b5651d"/><ellipse cx="152" cy="-14" rx="8" ry="4" fill="#e2a82e"/><ellipse cx="150" cy="28" rx="7" ry="9" fill="#b5651d"/><ellipse cx="162" cy="8" rx="5" ry="7" fill="#b5651d"/>',face:'<circle cx="178" cy="-12" r="5" fill="#fff"/><circle cx="180" cy="-11" r="2.6" fill="#23395d"/><circle cx="191" cy="-4" r="2" fill="#a05a14"/>'})},
 {n:"bear",snd:()=>voice(150,80,.9,.2,.5,1.05,600,1.2),svg:T({c:"#7a4b2a",d:"#5a3419",tail:'<circle cx="54" cy="78" r="9" fill="#7a4b2a"/>',body:'<ellipse cx="104" cy="80" rx="56" ry="38" fill="#7a4b2a"/>',behind:EARS("#7a4b2a"),face:EYE+'<ellipse cx="184" cy="60" rx="14" ry="11" fill="#d9b48f"/><ellipse cx="192" cy="55" rx="5" ry="4" fill="#23140a"/>'})}
 ];
-function bonusShow(plays){
-  const a=ANI[(Math.floor(plays/5)-1+ANI.length*1000)%ANI.length];
-  const w=document.createElement("div");w.className="bonusWrap";
-  w.innerHTML=`<div class="bonusTxt">🎁 BONUS!<small>5 rounds done! +10 coins<br>Here comes the ${a.n}!</small></div><div class="dino">${a.svg}</div>`;
-  document.body.appendChild(w);
-  setTimeout(()=>w.remove(),4800);
-  a.snd();
-  for(let i=0;i<9;i++)tone(70,.14,"sine",.35,.2+i*.36);
+function paradeShow(isBonus){
+  const n=1+Math.floor(Math.random()*ANI.length);
+  const picks=[...ANI].sort(()=>Math.random()-.5).slice(0,n);
+  const wd=n<=2?"min(440px,42vw)":n<=5?"min(300px,30vw)":"min(220px,22vw)";
+  const msg=`${n} animal friend${n>1?"s":""} running by!`;
+  let end=0,h=isBonus?`<div class="bonusTxt">🎁 BONUS!<small>5 rounds done! +10 coins<br>${msg}</small></div>`:`<div class="bonusTxt mini">🎉 Great job!<small>${msg}</small></div>`;
+  picks.forEach((a,i)=>{const dur=3.2+Math.random()*1.4,del=.15+i*.3+Math.random()*.2,lane=2+(i%4)*7+Math.random()*3;end=Math.max(end,dur+del);
+    h+=`<div class="dino" style="width:${wd};bottom:${lane}vh;animation-duration:${dur.toFixed(2)}s;animation-delay:${del.toFixed(2)}s">${a.svg}</div>`});
+  const w=document.createElement("div");w.className="bonusWrap";w.innerHTML=h;document.body.appendChild(w);
+  setTimeout(()=>w.remove(),(end+1)*1000);
+  picks.slice(0,3).forEach((a,i)=>setTimeout(()=>a.snd(),i*600));
+  for(let i=0;i<Math.min(9,2+n*2);i++)tone(70,.14,"sine",.3,.2+i*.36);
 }
 // ---- piggy bank ----
 const getLim10=()=>{const v=+$("lim10").value;return v>0?v:40};
@@ -402,7 +411,6 @@ const getPerf=()=>{const v=+$("perfMin").value;return v>0?v:2};
 let coins=store.get("ta_coins",0),shown=coins;
 function drawPiggy(){
   $("coinCount").textContent=shown;
-  $("recBtn").textContent=`🏆 Records 🪙 ${shown}`;
   const ROWY=[98,86,74,62,50],ROWX=[[41,56,71,86],[34,49,64,79,94],[34,49,64,79,94],[34,49,64,79,94],[41,56,71,86]];
   let g="",k=0;const n=Math.min(shown,23);
   for(let r=0;r<5&&k<n;r++)for(const x of ROWX[r]){if(k>=n)break;k++;
@@ -419,14 +427,27 @@ function dropOne(){
   clink(.72,1);clink(.86,.6,.75);
   setTimeout(()=>{d.remove();shown++;drawPiggy();const p=$("piggy");p.classList.remove("wiggle");void p.offsetWidth;p.classList.add("wiggle")},800);
 }
+const getCounts=()=>{let c=store.get("ta_counts",null);if(!c){c=Array(LEVELS.length).fill(0);store.get("ta_records",[]).forEach(r=>{if(c[r.lv]!==undefined)c[r.lv]++})}return c};
+let seq=store.get("ta_seq",{cur:0,n:0,dbl:false});
+function saveSeq(){store.set("ta_seq",seq)}
+function enterLevel(nl){
+  if(nl===seq.cur)return;
+  const inOrder=nl===(seq.cur+1)%LEVELS.length&&seq.n>=5;
+  seq={cur:nl,n:0,dbl:inOrder};saveSeq();
+}
+function showSeq(){
+  const nx=(lv+1)%LEVELS.length+1,left=Math.max(0,5-seq.n);
+  const t=(seq.dbl?"✨ Double coins on this level! ":"")+(left?`Finish this level ${left} more time${left===1?"":"s"}, then go to Level ${nx} for double coins.`:`Go to Level ${nx} next for double coins!`);
+  $("seqInfo").textContent=t;$("seqInfo").classList.toggle("on",seq.dbl);
+}
 function resetAll(){
-  store.set("ta_records",[]);store.set("ta_stickers",[]);store.set("ta_best",{});store.set("ta_coins",0);store.set("ta_plays",0);
-  coins=0;shown=0;drawPiggy();updStats();showRecords();
+  store.set("ta_records",[]);store.set("ta_stickers",[]);store.set("ta_best",{});store.set("ta_coins",0);store.set("ta_plays",0);store.set("ta_counts",Array(LEVELS.length).fill(0));seq={cur:lv,n:0,dbl:false};saveSeq();showSeq();
+  coins=0;shown=0;drawPiggy();updStats();showHistory();
 }
 function start(i){
-  if(i!=null)lv=i;
+  if(i!=null){if(i!==lv)enterLevel(i);lv=i}
   clearInterval(tick);t0=0;idx=pos=good=bad=0;finished=false;running=true;
-  $("lvSel").value=lv;build();drawKb();show();updStats();
+  $("lvSel").value=lv;build();drawKb();show();updStats();showSeq();
 }
 function press(k,e){
   if(finished||$("ov").classList.contains("show"))return;
@@ -457,12 +478,17 @@ function finish(){
   const plays=store.get("ta_plays",0)+1;store.set("ta_plays",plays);
   const bonus=plays%5===0?10:0;
   const perfect=bad===0&&ms<=perfMin*60000;
-  addCoin(1+earn+bonus+(perfect?10:0));
-  if(bonus)bonusShow(plays);
-  const coinMsg=`<p style="font-size:20px">🪙 <b>+1 coin</b> for finishing!</p>`
+  if(seq.cur!==lv)seq={cur:lv,n:0,dbl:false};
+  const total=(1+earn+bonus+(perfect?10:0))*(seq.dbl?2:1),dbl2=seq.dbl;
+  addCoin(total);
+  seq.n++;saveSeq();showSeq();
+  const cs=getCounts();cs[lv]++;store.set("ta_counts",cs);
+  paradeShow(bonus>0);
+  const coinMsg=(dbl2?`<p style="font-size:20px">✨ <b>Double coins!</b> Every coin this round is ×2</p>`:"")+`<p style="font-size:20px">🪙 <b>+1 coin</b> for finishing!</p>`
    +(perfect?`<p style="font-size:22px">🎯 <b>Perfect run! +10 coins</b><br><small>No mistakes in under ${perfMin} min</small></p>`:`<p>🎯 Perfect bonus: no mistakes in under ${perfMin} min = +10 coins${bad?` (${bad} mistake${bad>1?"s":""} this time)`:" (a little too slow this time)"}</p>`)
    +(fast?(earn?`<p style="font-size:20px">⚡ <b>+${earn} speed coin${earn>1?"s":""}</b> for a new fastest time<br><small>${s10.toFixed(1)} seconds per 10 letters. Faster = more coins!</small></p>`:`<p>New fastest time, but ${s10.toFixed(1)}s per 10 letters is over ${lim10}s, so no speed coins. Try to be quicker!</p>`):`<p>Fastest so far: <b>${fmt(prevBest)}</b>. Beat it for speed coins! ⚡</p>`)
-   +(bonus?`<p style="font-size:22px">🎁 <b>5 rounds done! +10 bonus coins!</b></p>`:`<p>🎁 ${plays%5} / 5 rounds to the next 10-coin bonus</p>`);
+   +(bonus?`<p style="font-size:22px">🎁 <b>5 rounds done! +10 bonus coins!</b></p>`:`<p>🎁 ${plays%5} / 5 rounds to the next 10-coin bonus</p>`)
+   +`<p style="font-size:22px">🪙 Total this round: <b>+${total}</b> coins</p>`;
   const recs=store.get("ta_records",[]);
   recs.push({d:new Date().toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),lv,n:items.length,ms,acc,stars});
   store.set("ta_records",recs.slice(-200));
@@ -488,21 +514,26 @@ function showRules(){
   const R=(e,t,sm,n)=>`<div class="rule"><span class="e">${e}</span><span><b>${t}</b>${sm?`<small>${sm}</small>`:""}</span><span class="n">${n}</span></div>`;
   modal(`<h2>📜 How to earn coins</h2>
    ${R("🪙","Finish a level","Every time you finish a round.","+1")}
-   ${R("🎁","Finish 5 rounds","Any levels count. A dinosaur will visit you!","+10")}
+   ${R("🎁","Finish 5 rounds","Any levels count. A BONUS banner pops up!","+10")}
+   ${R("🦖","Every round","Animal friends run across the screen: 1 to 10 of them, picked at random!","🎉")}
+   ${R("✨","Double coins","Finish a level 5 times or more, then go to the next level in order (Level 8 goes back to Level 1). Every coin on that level is doubled. Jumping around cancels it.","×2")}
    ${R("🎯",`No mistakes, within ${perf} min`,"Finish the round with zero wrong keys in time.","+10")}
    ${R("🏅","New fastest time on a level","Beat your own record for that level to unlock speed coins.","⚡")}
    ${R("⚡","Type faster, win more",`Needs ${lim} s or less per 10 letters. Speed coins (max 10): ${ex}`,"up to +10")}
    <p style="font-size:15px;margin:10px 0 4px">⭐ 95% accuracy = 3 stars · 85% = 2 stars<br>Change the limits with the <b>Perfect</b> and <b>Speed</b> boxes at the top.</p>
    <div class="menu"><button onclick="closeM()">Got it!</button></div>`);
 }
-function showRecords(){
-  const r=store.get("ta_records",[]),got=store.get("ta_stickers",[]);
-  const rows=r.slice(-12).reverse().map(x=>`<tr><td>${x.d}</td><td>L${x.lv+1}</td><td>${fmt(x.ms)}</td><td>${x.acc}%</td><td>${"⭐".repeat(x.stars)}</td></tr>`).join("");
-  modal(`<h2>🏆 My records</h2>
-   <p>🪙 Piggy bank: <b>${coins}</b> coin${coins===1?"":"s"}</p>
-   <p>Sticker book</p><div class="stickers">${STICKERS.map((s,i)=>got.includes(i)?s:"❔").join(" ")}</div>
-   ${rows?`<table><tr><th>When</th><th>Level</th><th>Time</th><th>Acc.</th><th>Stars</th></tr>${rows}</table>`:"<p>No records yet. Finish a level to save one!</p>"}
-   <div class="menu"><button onclick="closeM()">Close</button><button class="alt" onclick="if(confirm('Delete all records? The piggy bank coins will go back to 0 too.')){resetAll()}">Clear</button></div>`);
+function clearAsk(b){
+  if(b.dataset.s==="1"){resetAll();return}
+  b.dataset.s="1";b.textContent="Tap again: clear all (coins too)";
+  setTimeout(()=>{if(b.isConnected){b.dataset.s="";b.textContent="Clear"}},4000);
+}
+function showHistory(){
+  const c=getCounts(),got=store.get("ta_stickers",[]),tot=c.reduce((a,b)=>a+b,0);
+  const rows=LEVELS.map((P,i)=>`<div class="rule"><span class="e">${got.includes(i)?STICKERS[i]:"❔"}</span><span><b>Level ${i+1}</b><small>${P.t}</small></span><span class="n">${c[i]} time${c[i]===1?"":"s"}</span></div>`).join("");
+  modal(`<h2>📊 History</h2><p>How many rounds you finished on each level</p>${rows}
+   <p style="font-size:18px;margin:10px 0 4px">Total: <b>${tot}</b> round${tot===1?"":"s"}</p>
+   <div class="menu"><button onclick="closeM()">Close</button><button class="alt" onclick="clearAsk(this)">Clear</button></div>`);
 }
 
 // ---- wiring ----
@@ -512,7 +543,7 @@ $("cnt").onchange=e=>{store.set("ta_cnt",$("cnt").value);start();e.target.blur()
 $("skipBtn").onclick=e=>{start((lv+1)%LEVELS.length);e.target.blur()};
 $("restartBtn").onclick=e=>{start();e.target.blur()};
 $("rulesBtn").onclick=e=>{showRules();e.target.blur()};
-$("recBtn").onclick=e=>{showRecords();e.target.blur()};
+$("histBtn").onclick=e=>{showHistory();e.target.blur()};
 document.addEventListener("keyup",e=>{if(e.key===" "&&!["INPUT","SELECT"].includes(e.target.tagName))e.preventDefault()});
 $("handBtn").onclick=e=>{showHands=!showHands;store.set("ta_hands",showHands);applyView();e.target.blur()};
 $("kbBtn").onclick=e=>{showKb=!showKb;store.set("ta_kb",showKb);applyView();e.target.blur()};
@@ -529,7 +560,7 @@ $("lim10").onchange=e=>{store.set("ta_lim10",e.target.value);e.target.blur()};
 $("perfMin").onchange=e=>{store.set("ta_perf",e.target.value);e.target.blur()};
 drawHands();applyView();loadKeySound();
 drawPiggy();
-start(0);
+lv=Math.min(Math.max(+seq.cur||0,0),LEVELS.length-1);start(lv);
 </script>
 </body>
 </html>
