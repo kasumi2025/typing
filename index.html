@@ -273,9 +273,9 @@ function handSvg(side){
   const R=side==="right",X=(x,w)=>R?120-x-w:x;
   let g=`<rect class="palm" x="${X(4,100)}" y="92" width="100" height="44" rx="20"/>`;
   const tx=X(97,19);
-  g+=`<g class="fg th" data-f="t"><rect x="${tx}" y="84" width="19" height="42" rx="9" transform="rotate(${R?-25:25} ${tx+9.5} 105)"/></g>`;
+  g+=`<g class="fg th" data-f="t"><rect x="${tx}" y="84" width="19" height="42" rx="9" transform="rotate(${R?-25:25} ${tx+9.5} 105)"/><text x="${tx+9.5}" y="112" text-anchor="middle"></text></g>`;
   for(const f of ["p","r","m","i"]){const [x,w,y,h]=FSPEC[f],xx=X(x,w);
-    g+=`<g class="fg" data-f="${f}"><rect x="${xx}" y="${y}" width="${w}" height="${h}" rx="${w/2}"/><text x="${xx+w/2}" y="${y+24}" text-anchor="middle">${HOME[side][f].toUpperCase()}</text></g>`}
+    g+=`<g class="fg" data-f="${f}"><rect x="${xx}" y="${y}" width="${w}" height="${h}" rx="${w/2}"/><text x="${xx+w/2}" y="${y+24}" text-anchor="middle"></text></g>`}
   return `<svg viewBox="0 0 120 140" aria-hidden="true">${g}</svg><div class="hl">${R?"Right":"Left"} hand</div>`;
 }
 function drawHands(){$("handL").innerHTML=handSvg("left");$("handR").innerHTML=handSvg("right")}
@@ -288,14 +288,15 @@ function applyView(){
 }
 function mark(){
   document.querySelectorAll(".key.next,.fg.on").forEach(k=>k.classList.remove("next","on"));
+  document.querySelectorAll(".fg text").forEach(t=>t.textContent="");
   const c=items[idx]?.[pos];if(!c)return;
   const b=c.toLowerCase(),cap=c!==b;
-  const on=(h,f)=>document.querySelector(`#hand${h} .fg[data-f="${f}"]`)?.classList.add("on");
+  const on=(h,f,lab)=>{const el=document.querySelector(`#hand${h} .fg[data-f="${f}"]`);if(!el)return;el.classList.add("on");const t=el.querySelector("text");if(t)t.textContent=lab||""};
   document.querySelector(`.key[data-k="${b}"]`)?.classList.add("next");
-  if(c===" "){on("L","t");on("R","t");$("hint").textContent="Press the space bar with your thumb";return}
-  const [h,f]=fingerOf(b);on(h,f);
+  if(c===" "){on("L","t","␣");on("R","t","␣");$("hint").textContent="Press the space bar with your thumb";return}
+  const [h,f]=fingerOf(b);on(h,f,b.toUpperCase());
   let t=(NAMES[b]?`"${b}" is the ${NAMES[b]} key. `:"")+`Use your ${FINGER[b]}`;
-  if(cap){const o=h==="L"?"R":"L";on(o,"p");document.querySelector(`.key[data-k="shift${o}"]`)?.classList.add("next");
+  if(cap){const o=h==="L"?"R":"L";on(o,"p","⇧");document.querySelector(`.key[data-k="shift${o}"]`)?.classList.add("next");
     t=`Capital letter! Hold Shift with your ${o==="L"?"left":"right"} pinky, then press ${b.toUpperCase()}`}
   $("hint").textContent=t;
 }
